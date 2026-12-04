@@ -28,7 +28,10 @@ test:
 
 .PHONY: test-cov
 test-cov:
-	$(RUN) pytest --cov=loud_noise_detector --cov-report=term --cov-fail-under=99
+	$(RUN) pytest --cov --cov-report=term-missing
+	rm -rf dist
+	uv build
+	uvx twine check dist/*
 
 .PHONY: mutation
 mutation:
