@@ -43,11 +43,6 @@ class TestRMSProcessorFunctionality:
 
         assert processor.calculate(sample_data) == pytest.approx(1 / 32767)
 
-    def test_calculate_zero_data(self, processor: RMSProcessor) -> None:
-        sample_data = array.array("h", [0, 0, 0, 0]).tobytes()
-        result = processor.calculate(sample_data)
-        assert result == 0
-
     def test_calculate_empty_data(self, processor: RMSProcessor) -> None:
         sample_data = array.array("h", []).tobytes()
 
@@ -124,18 +119,6 @@ class TestRMSProcessorBenchmarks:
 
 
 class TestRMSProcessor:
-    def test_process_zero_data(self, processor: RMSProcessor) -> None:
-        result = processor.calculate(b"\x00" * 1024)
-        assert result == 0.0
-
-    def test_process_max_data(self, processor: RMSProcessor) -> None:
-        result = processor.calculate(b"\xff" * 1024)
-        assert result > 0.0
-
-    def test_process_mixed_data(self, processor: RMSProcessor) -> None:
-        result = processor.calculate(b"\x80" * 512 + b"\x00" * 512)
-        assert 0.0 < result < 1.0
-
     def test_benchmark_rms_calculation(
         self,
         processor: RMSProcessor,

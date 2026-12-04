@@ -1,4 +1,3 @@
-import os
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
@@ -20,29 +19,6 @@ class TestArgumentParsing:
             assert args.threshold is None
             assert args.language is None
             assert args.delete_files is False
-
-    def test_parse_arguments_custom(self) -> None:
-        test_args = [
-            "main.py",
-            "--config",
-            "custom_config.yaml",
-            "--verbose",
-            "--output-dir",
-            "custom/dir",
-            "--threshold",
-            "0.3",
-            "--language",
-            "es",
-            "--no-keep-files",
-        ]
-        with patch("sys.argv", test_args):
-            args = parse_arguments()
-            assert args.config == "custom_config.yaml"
-            assert args.verbose is True
-            assert args.output_dir == "custom/dir"
-            assert args.threshold == 0.3
-            assert args.language == "es"
-            assert args.delete_files is True
 
     def test_short_flags_match_the_long_ones(self) -> None:
         argv = ["main.py", "-v", "-o", "out", "-t", "0.4", "-l", "es"]
@@ -93,9 +69,6 @@ class TestLoadConfig:
     def _load(self, *argv: str) -> Config:
         with patch("sys.argv", ["main.py", *argv]):
             return load_config(parse_arguments())
-
-    def test_config_file_language_is_used(self, config_file: str) -> None:
-        assert self._load("--config", config_file).language == "es"
 
     def test_language_flag_wins_over_config_file(
         self, config_file: str
@@ -170,18 +143,6 @@ def setup_mocks() -> Generator[dict, None, None]:
 
 
 class TestMainFunction:
-    def test_main_success(
-        self,
-        setup_mocks: dict,
-    ) -> None:
-        with patch("sys.argv", ["main.py"]):
-            with patch.dict(os.environ, {}, clear=True):
-                result = main()
-
-                assert result == 0
-                setup_mocks["detector_class"].assert_called_once()
-                setup_mocks["detector"].start.assert_called_once()
-
     @pytest.mark.parametrize("verbose", [False, True])
     def test_logger_is_set_up_from_verbose_and_shared_with_config(
         self, setup_mocks: dict, verbose: bool

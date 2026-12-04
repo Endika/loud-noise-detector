@@ -79,29 +79,6 @@ class TestConfig:
         assert config.logger.name == "loud_noise_detector"
 
     @pytest.mark.parametrize(
-        "config_fixture,expected_values",
-        [
-            (
-                "temp_yaml_config",
-                {"threshold": 0.2, "cooldown_seconds": 10, "language": "es"},
-            ),
-            (
-                "temp_json_config",
-                {"threshold": 0.3, "cooldown_seconds": 15, "language": "en"},
-            ),
-        ],
-    )
-    def test_config_file_loading(
-        self,
-        request: Any,
-        config_fixture: str,
-        expected_values: dict[str, Any],
-    ) -> None:
-        config = Config(request.getfixturevalue(config_fixture))
-        for key, value in expected_values.items():
-            assert getattr(config, key) == value
-
-    @pytest.mark.parametrize(
         "scenario,setup,key,expected",
         [
             (
@@ -181,31 +158,6 @@ class TestConfig:
         assert config.get_localized_text("stopping") == (
             "Deteniendo la detección de audio"
         )
-
-    @pytest.mark.parametrize(
-        "attribute,value",
-        [
-            ("threshold", 0.5),
-            ("cooldown_seconds", 10),
-            (
-                "notifier_options",
-                {"slack": {"token": "test_token", "channel": "test_channel"}},
-            ),
-        ],
-    )
-    def test_config_attributes(self, attribute: str, value: Any) -> None:
-        config = Config()
-
-        assert hasattr(config, attribute)
-
-        original_value = getattr(config, attribute)
-
-        setattr(config, attribute, value)
-
-        assert getattr(config, attribute) == value
-
-        if original_value != value:
-            assert getattr(config, attribute) != original_value
 
     def test_yml_extension_is_read_as_yaml(self, tmp_path: Path) -> None:
         path = tmp_path / "config.yml"

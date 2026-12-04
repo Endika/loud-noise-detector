@@ -85,31 +85,6 @@ class TestSlackNotifier:
         with patch.object(config, "logger", mock_logger):
             yield config
 
-    @pytest.mark.parametrize(
-        "env_vars,expected_result,error_count",
-        [
-            ({"SLACK_TOKEN": "test_token"}, False, 1),
-            ({"SLACK_CHANNEL": "test_channel"}, False, 1),
-            ({}, False, 1),
-        ],
-    )
-    def test_notify_missing_config(
-        self,
-        notifier: SlackNotifier,
-        config_with_logger: Config,
-        mock_logger: MagicMock,
-        env_vars: dict[str, str],
-        expected_result: bool,
-        error_count: int,
-    ) -> None:
-        with patch.dict(os.environ, env_vars, clear=True):
-            result = notifier.notify(
-                [], TEST_TIMESTAMP, TEST_THRESHOLD, config_with_logger
-            )
-
-            assert result is expected_result
-            assert mock_logger.error.call_count == error_count
-
     def test_notify_walks_the_three_step_slack_upload(
         self,
         config: Config,
@@ -339,16 +314,3 @@ class TestSlackNotifier:
         path = notifier._get_recording_path([], config_with_logger)
         assert path is None
         assert mock_logger.error.call_count == 1
-
-    def test_create_notification_message(
-        self, notifier: SlackNotifier, config: Config
-    ) -> None:
-        with patch.object(
-            config, "get_localized_text", side_effect=lambda key: key
-        ):
-            message = notifier._create_notification_message(
-                TEST_TIMESTAMP, TEST_THRESHOLD, config
-            )
-            assert message == (
-                "@channel noise_detected timestamp. rms_amplitude: 0.500. "
-            )

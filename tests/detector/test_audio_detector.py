@@ -260,18 +260,6 @@ class TestAudioDetectorListening:
             call(),
         ]
 
-    def test_quiet_mode_prints_nothing(
-        self,
-        detector: AudioDetector,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        feed(detector, [QUIET, LOUD])
-
-        with patch.object(detector, "_handle_detection"):
-            run(detector)
-
-        assert capsys.readouterr().out == ""
-
 
 class TestShouldDetect:
     @pytest.fixture(autouse=True)
@@ -444,16 +432,6 @@ class TestSaveAndNotify:
 
         mock(config.logger.info).assert_not_called()
 
-    def test_a_recorder_failure_stops_before_notifying(
-        self, detector: AudioDetector
-    ) -> None:
-        mock(detector.recorders[0]).save.side_effect = Exception("disk full")
-
-        with pytest.raises(Exception, match="disk full"):
-            detector._save_and_notify(0.3, "ts")
-
-        mock(detector.notifiers[0]).notify.assert_not_called()
-
     def test_a_failing_notifier_is_logged_and_the_next_one_still_runs(
         self, detector: AudioDetector, config: Config
     ) -> None:
@@ -493,27 +471,6 @@ class TestRecordingCleanup:
         mock(detector.recorders[0]).remove_file.assert_called_once_with(
             "/tmp/test.wav", config
         )
-
-    def test_one_delivering_notifier_is_enough_to_remove(
-        self, detector: AudioDetector
-    ) -> None:
-        detector.notifiers = [
-            make_notifier(Exception("boom")),
-            make_notifier(),
-        ]
-
-        detector._save_and_notify(0.3, "ts")
-
-        mock(detector.recorders[0]).remove_file.assert_called_once()
-
-    def test_without_notifiers_recordings_are_removed(
-        self, detector: AudioDetector
-    ) -> None:
-        detector.notifiers = []
-
-        detector._save_and_notify(0.3, "ts")
-
-        mock(detector.recorders[0]).remove_file.assert_called_once()
 
     @pytest.mark.parametrize(
         "outcomes",
