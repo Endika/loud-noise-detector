@@ -45,6 +45,7 @@ dev = [
     "pytest-benchmark>=5.2.3,<6",
     "ruff>=0.15.14,<0.18.0",
     "mypy>=1.19.1,<3",
+    "mutmut==3.10.0",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -58,6 +59,7 @@ exclude = ["**/test_*.py"]
 [tool.ruff]
 target-version = "py310"
 line-length = 79
+extend-exclude = ["mutants"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP", "B", "SIM"]
@@ -70,3 +72,8 @@ known-first-party = ["src"]
 
 [tool.coverage.run]
 omit = ["*/test_*.py", "*/__init__.py", "*/base.py"]
+
+[tool.mutmut]
+source_paths = ["src/"]
+also_copy = ["tests/", "config/", "data/"]
+disable_mutation_types = ["string.lower", "string.upper"]
