@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/Endika/loud-noise-detector/compare/v3.1.5...v4.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename the src package to loud_noise_detector
+
+### Code Refactoring
+
+* rename the src package to loud_noise_detector ([8597e89](https://github.com/Endika/loud-noise-detector/commit/8597e89f0a818c3c2f7af4705d9b5c3abf9fbbb8))
+
 ## [3.1.5](https://github.com/Endika/loud-noise-detector/compare/v3.1.4...v3.1.5) (2026-09-28)
 
 
