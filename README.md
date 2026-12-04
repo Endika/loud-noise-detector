@@ -155,7 +155,7 @@ loud-noise-detector --verbose
 ### As a Python Module
 
 ```shell
-python -m src.main
+python -m loud_noise_detector.main
 ```
 
 ## Development

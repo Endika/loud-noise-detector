@@ -11,11 +11,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.detector.audio_detector import AudioDetector
-from src.detector.processors.rms_processor import RMSProcessor
-from src.notifiers.base import BaseNotifier
-from src.recorders.base import BaseRecorder
-from src.utils.config import Config
+from loud_noise_detector.detector.audio_detector import AudioDetector
+from loud_noise_detector.detector.processors.rms_processor import RMSProcessor
+from loud_noise_detector.notifiers.base import BaseNotifier
+from loud_noise_detector.recorders.base import BaseRecorder
+from loud_noise_detector.utils.config import Config
 
 
 @pytest.fixture

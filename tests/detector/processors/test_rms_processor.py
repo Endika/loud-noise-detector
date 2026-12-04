@@ -6,8 +6,8 @@ from typing import Any, Protocol
 
 import pytest
 
-from src.detector.processors.rms_processor import RMSProcessor
-from src.utils.config import Config
+from loud_noise_detector.detector.processors.rms_processor import RMSProcessor
+from loud_noise_detector.utils.config import Config
 
 
 class BenchmarkFixture(Protocol):

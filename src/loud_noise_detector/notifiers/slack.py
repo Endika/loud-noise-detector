@@ -3,7 +3,7 @@ from typing import Any, Optional
 
 import requests
 
-from src.utils.config import Config
+from loud_noise_detector.utils.config import Config
 
 from .base import BaseNotifier
 

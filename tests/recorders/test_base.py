@@ -1,6 +1,6 @@
 from abc import ABC
 
-from src.recorders.base import BaseRecorder
+from loud_noise_detector.recorders.base import BaseRecorder
 
 
 class TestBaseRecorder:

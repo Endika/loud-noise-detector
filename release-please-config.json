@@ -6,7 +6,7 @@
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true,
       "extra-files": [
-        "src/__init__.py",
+        "src/loud_noise_detector/__init__.py",
         {
           "type": "toml",
           "path": "uv.lock",

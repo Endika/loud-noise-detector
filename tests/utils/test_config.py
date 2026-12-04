@@ -8,7 +8,7 @@ import pytest
 import yaml
 from pytest import MonkeyPatch
 
-from src.utils.config import Config
+from loud_noise_detector.utils.config import Config
 
 
 @pytest.fixture

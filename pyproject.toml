@@ -36,7 +36,7 @@ Repository = "https://github.com/Endika/loud-noise-detector"
 Issues = "https://github.com/Endika/loud-noise-detector/issues"
 
 [project.scripts]
-loud-noise-detector = "src.main:main"
+loud-noise-detector = "loud_noise_detector.main:main"
 
 [dependency-groups]
 dev = [
@@ -49,10 +49,10 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src/loud_noise_detector"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "README.md", "LICENSE"]
+include = ["src/loud_noise_detector", "README.md", "LICENSE"]
 
 [tool.ruff]
 target-version = "py310"
@@ -63,7 +63,7 @@ extend-exclude = ["mutants"]
 select = ["E", "F", "I", "W", "UP", "B", "SIM"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["src"]
+known-first-party = ["loud_noise_detector"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/test_*.py" = ["SIM117"]
@@ -75,6 +75,6 @@ testpaths = ["tests"]
 omit = ["*/__init__.py", "*/base.py"]
 
 [tool.mutmut]
-source_paths = ["src/"]
+source_paths = ["src/loud_noise_detector/"]
 also_copy = ["tests/", "config/", "data/"]
 disable_mutation_types = ["string.lower", "string.upper"]

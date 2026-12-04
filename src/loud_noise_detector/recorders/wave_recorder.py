@@ -2,7 +2,7 @@ import os
 import wave
 from typing import Any
 
-from src.utils.config import Config
+from loud_noise_detector.utils.config import Config
 
 from .base import BaseRecorder
 

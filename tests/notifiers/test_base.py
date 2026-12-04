@@ -1,6 +1,6 @@
 from abc import ABC
 
-from src.notifiers.base import BaseNotifier
+from loud_noise_detector.notifiers.base import BaseNotifier
 
 
 class TestBaseNotifier:

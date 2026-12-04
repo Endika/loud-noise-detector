@@ -8,8 +8,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.recorders.wave_recorder import WaveRecorder
-from src.utils.config import Config
+from loud_noise_detector.recorders.wave_recorder import WaveRecorder
+from loud_noise_detector.utils.config import Config
 
 
 @pytest.fixture
