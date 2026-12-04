@@ -69,9 +69,9 @@ class TestArgumentParsing:
             with pytest.raises(SystemExit):
                 parse_arguments()
 
-        out = capsys.readouterr().out
+        lines = capsys.readouterr().out.splitlines()
+        assert "Loud Noise Detector" in lines
         for text in (
-            "Loud Noise Detector",
             "Path to configuration file",
             "Enable verbose output",
             "Directory to save recordings",
@@ -80,7 +80,7 @@ class TestArgumentParsing:
             "Delete recording files after sending; they are kept if no "
             "notifier delivers them",
         ):
-            assert text in out
+            assert any(line.endswith(text) for line in lines)
 
 
 class TestLoadConfig:
