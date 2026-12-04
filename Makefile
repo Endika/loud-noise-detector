@@ -28,7 +28,7 @@ test:
 
 .PHONY: test-cov
 test-cov:
-	$(RUN) pytest --cov=src --cov-report=term --cov-fail-under=99
+	$(RUN) pytest --cov=loud_noise_detector --cov-report=term --cov-fail-under=99
 
 .PHONY: mutation
 mutation:
@@ -49,7 +49,7 @@ clean:
 .PHONY: run
 run:
 	@echo "Running noise detector..."
-	$(RUN) python -m src.main
+	$(RUN) python -m loud_noise_detector.main
 
 .PHONY: help
 help:

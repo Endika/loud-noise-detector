@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.main import load_config, main, parse_arguments
-from src.utils.config import Config
+from loud_noise_detector.main import load_config, main, parse_arguments
+from loud_noise_detector.utils.config import Config
 
 
 class TestArgumentParsing:
@@ -85,10 +85,16 @@ class TestMainFunction:
         mocks = {}
 
         with (
-            patch("src.main.Config") as mock_config_class,
-            patch("src.main.setup_logger") as mock_setup_logger,
-            patch("src.main.WaveRecorder") as mock_recorder_class,
-            patch("src.main.AudioDetector") as mock_detector_class,
+            patch("loud_noise_detector.main.Config") as mock_config_class,
+            patch(
+                "loud_noise_detector.main.setup_logger"
+            ) as mock_setup_logger,
+            patch(
+                "loud_noise_detector.main.WaveRecorder"
+            ) as mock_recorder_class,
+            patch(
+                "loud_noise_detector.main.AudioDetector"
+            ) as mock_detector_class,
             patch("os.makedirs") as mock_makedirs,
         ):
             mocks["config"] = MagicMock()
@@ -137,7 +143,7 @@ class TestMainFunction:
 
         with (
             patch(
-                "src.main.SlackNotifier.create_if_configured",
+                "loud_noise_detector.main.SlackNotifier.create_if_configured",
                 return_value=mock_slack,
             ),
             patch("sys.argv", ["main.py"]),
@@ -194,10 +200,16 @@ class TestMainErrorHandling:
         mocks = {}
 
         with (
-            patch("src.main.Config") as mock_config_class,
-            patch("src.main.setup_logger") as mock_setup_logger,
-            patch("src.main.WaveRecorder") as mock_recorder_class,
-            patch("src.main.AudioDetector") as mock_detector_class,
+            patch("loud_noise_detector.main.Config") as mock_config_class,
+            patch(
+                "loud_noise_detector.main.setup_logger"
+            ) as mock_setup_logger,
+            patch(
+                "loud_noise_detector.main.WaveRecorder"
+            ) as mock_recorder_class,
+            patch(
+                "loud_noise_detector.main.AudioDetector"
+            ) as mock_detector_class,
             patch("os.makedirs") as mock_makedirs,
         ):
             mocks["config"] = MagicMock()

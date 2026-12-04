@@ -5,8 +5,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.notifiers.slack import REQUEST_TIMEOUT_SECONDS, SlackNotifier
-from src.utils.config import Config
+from loud_noise_detector.notifiers.slack import (
+    REQUEST_TIMEOUT_SECONDS,
+    SlackNotifier,
+)
+from loud_noise_detector.utils.config import Config
 
 TEST_RECORDING = {"path": "/tmp/test_recording.wav", "format": "wav"}
 TEST_RECORDINGS = [TEST_RECORDING]

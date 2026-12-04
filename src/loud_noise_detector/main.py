@@ -5,12 +5,12 @@ import sys
 
 from dotenv import load_dotenv
 
-from src.detector.audio_detector import AudioDetector
-from src.notifiers.base import BaseNotifier
-from src.notifiers.slack import SlackNotifier
-from src.recorders.wave_recorder import WaveRecorder
-from src.utils.config import Config
-from src.utils.logger import setup_logger
+from loud_noise_detector.detector.audio_detector import AudioDetector
+from loud_noise_detector.notifiers.base import BaseNotifier
+from loud_noise_detector.notifiers.slack import SlackNotifier
+from loud_noise_detector.recorders.wave_recorder import WaveRecorder
+from loud_noise_detector.utils.config import Config
+from loud_noise_detector.utils.logger import setup_logger
 
 load_dotenv()
 

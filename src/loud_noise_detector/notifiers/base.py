@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Any, TypeVar
 
-from src.utils.config import Config
+from loud_noise_detector.utils.config import Config
 
 T = TypeVar("T", bound="BaseNotifier")
 

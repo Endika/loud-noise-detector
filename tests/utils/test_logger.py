@@ -1,6 +1,6 @@
 import logging
 
-from src.utils.logger import setup_logger
+from loud_noise_detector.utils.logger import setup_logger
 
 
 class TestLogger:
