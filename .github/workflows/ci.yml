@@ -2,91 +2,18 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
-  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y portaudio19-dev python3-pyaudio
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: uv sync --all-groups --locked
-
-      - name: Lint and check formatting
-        run: |
-          uv run ruff check .
-          uv run ruff format --check .
-
-      - name: Run tests with coverage
-        run: uv run pytest --cov=loud_noise_detector --cov-report=term --cov-fail-under=99 -v
-
-      - name: Build package
-        run: uv build
-
-      - name: Verify package
-        run: uvx twine check dist/*
-
-  mutation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y portaudio19-dev
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-          python-version: "3.12"
-      - run: make install
-      - run: make mutation
-      - name: List surviving mutants
-        if: failure()
-        run: uv run --locked mutmut results
-
-  dependency-review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/dependency-review-action@v5
-        if: github.event_name == 'pull_request'
-        with:
-          fail-on-severity: high
-
-  all-green:
-    name: all-green
-    needs: [ci, mutation, dependency-review]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: every required job must have succeeded
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
-        run: exit 1
+    uses: Endika/.github/.github/workflows/python-ci.yml@v1
+    with:
+      python-version: "3.12"
+      python-versions: '["3.10", "3.11", "3.12", "3.13"]'
+      apt-packages: portaudio19-dev
