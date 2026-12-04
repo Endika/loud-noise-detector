@@ -1,40 +1,46 @@
 UV ?= uv
-SRC_DIR = src
-OUTPUT_DIR = data/recordings
+RUN := $(UV) run --locked
 
 .PHONY: install
 install:
-	$(UV) sync --no-dev
-
-.PHONY: develop
-develop:
-	$(UV) sync --all-groups
-
-.PHONY: test
-test:
-	$(UV) run pytest --cov=$(SRC_DIR)
-
-.PHONY: quality
-quality: lint format
+	$(UV) sync --locked
 
 .PHONY: lint
 lint:
-	$(UV) run ruff check $(SRC_DIR)
-	$(UV) run mypy $(SRC_DIR)
+	$(RUN) ruff check .
 
 .PHONY: format
 format:
-	$(UV) run ruff check --fix $(SRC_DIR)
-	$(UV) run ruff format $(SRC_DIR)
+	$(RUN) ruff check --fix .
+	$(RUN) ruff format .
 
-.PHONY: check-format
-check-format:
-	$(UV) run ruff check $(SRC_DIR)
-	$(UV) run ruff format --check $(SRC_DIR)
+.PHONY: format-check
+format-check:
+	$(RUN) ruff format --check .
+
+.PHONY: types
+types:
+	$(RUN) mypy
+
+.PHONY: test
+test:
+	$(RUN) pytest -q
+
+.PHONY: test-cov
+test-cov:
+	$(RUN) pytest --cov=src --cov-report=term --cov-fail-under=99
+
+.PHONY: mutation
+mutation:
+	$(RUN) mutmut run
+	test -z "$$($(RUN) mutmut results)"
+
+.PHONY: check
+check: lint format-check types test
 
 .PHONY: clean
 clean:
-	rm -rf build/ dist/ *.egg-info/ .pytest_cache/ .mypy_cache/
+	rm -rf build/ dist/ *.egg-info/ .pytest_cache/ .mypy_cache/ mutants/
 	find . -name __pycache__ -type d | xargs rm -rf
 	find . -name "*.pyc" -delete
 	find . -name "*.pyo" -delete
@@ -43,17 +49,19 @@ clean:
 .PHONY: run
 run:
 	@echo "Running noise detector..."
-	$(UV) run python -m src.main
+	$(RUN) python -m src.main
 
 .PHONY: help
 help:
 	@echo "Available commands:"
-	@echo "  make install      - Install production dependencies"
-	@echo "  make develop      - Install all dependencies (including dev)"
-	@echo "  make test         - Run tests"
-	@echo "  make quality      - Run all code quality checks and formatting"
-	@echo "  make lint         - Run static code analysis"
-	@echo "  make format       - Format code to follow standards"
-	@echo "  make check-format - Verify code is properly formatted (for CI)"
-	@echo "  make clean        - Remove temporary files"
-	@echo "  make run          - Run the application"
+	@echo "  make install       - Install all dependencies from the lockfile"
+	@echo "  make lint          - Run ruff checks"
+	@echo "  make format        - Fix lint issues and format code"
+	@echo "  make format-check  - Verify code is properly formatted"
+	@echo "  make types         - Run mypy"
+	@echo "  make test          - Run tests"
+	@echo "  make test-cov      - Run tests with the CI coverage gate"
+	@echo "  make mutation      - Run mutation tests; fail on survivors"
+	@echo "  make check         - lint, format-check, types and test"
+	@echo "  make clean         - Remove temporary files"
+	@echo "  make run           - Run the application"
