@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 from collections.abc import Generator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -75,6 +76,7 @@ class TestConfig:
         }
         for attr, value in expected_defaults.items():
             assert getattr(config, attr) == value
+        assert config.logger.name == "loud_noise_detector"
 
     @pytest.mark.parametrize(
         "config_fixture,expected_values",
@@ -205,30 +207,73 @@ class TestConfig:
         if original_value != value:
             assert getattr(config, attribute) != original_value
 
+    def test_yml_extension_is_read_as_yaml(self, tmp_path: Path) -> None:
+        path = tmp_path / "config.yml"
+        path.write_text("threshold: 0.7\n")
+
+        assert Config(str(path)).threshold == 0.7
+
     @pytest.mark.parametrize(
-        "config_file,content",
+        "config_file,content,reason",
         [
-            (".yaml", "invalid: yaml: content: :"),
-            (".json", "{invalid json content"),
-            (".txt", "some content"),
-            ("noextension", ""),
+            (".yaml", "invalid: yaml: content: :", None),
+            (".json", "{invalid json content", None),
+            (".txt", "some content", "Unsupported config file format: "),
+            ("noextension", "", "Unsupported config file format: "),
         ],
     )
-    def test_invalid_config_files(
-        self, config_file: str, content: str
+    def test_invalid_config_files_keep_defaults_and_log_the_failure(
+        self,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        config_file: str,
+        content: str,
+        reason: str | None,
     ) -> None:
-        with tempfile.NamedTemporaryFile(
-            suffix=config_file, delete=False, mode="w"
-        ) as temp:
-            temp.write(content)
-            temp_path = temp.name
+        path = str(tmp_path / f"config{config_file}")
+        with open(path, "w") as f:
+            f.write(content)
 
-        try:
-            config = Config(temp_path)
-            assert config.threshold == 0.1
-            assert config.language == "en"
-        finally:
-            os.unlink(temp_path)
+        config = Config(path)
+
+        assert config.threshold == 0.1
+        assert config.language == "en"
+        prefix = f"Failed to load configuration from {path}: "
+        message = caplog.records[-1].getMessage()
+        assert message.startswith(prefix)
+        if reason:
+            assert message == f"{prefix}{reason}{path}"
+
+    def test_unreadable_translations_log_the_language_and_return_the_key(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        config = Config()
+        config.language = "xx"
+
+        assert config.get_localized_text("listening") == "listening"
+        assert (
+            caplog.records[-1]
+            .getMessage()
+            .startswith("Could not load translations for 'xx': ")
+        )
+
+    def test_translations_are_read_as_utf8(
+        self, monkeypatch: MonkeyPatch
+    ) -> None:
+        encodings: list[str | None] = []
+        real_open = open
+
+        def spy(*args: Any, **kwargs: Any) -> Any:
+            encodings.append(kwargs.get("encoding"))
+            return real_open(*args, **kwargs)
+
+        monkeypatch.setattr("builtins.open", spy)
+        config = Config()
+        config.language = "es"
+
+        config.get_localized_text("listening")
+
+        assert encodings == ["utf-8"]
 
 
 class TestConfigBenchmarks:

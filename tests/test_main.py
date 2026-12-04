@@ -44,6 +44,44 @@ class TestArgumentParsing:
             assert args.language == "es"
             assert args.delete_files is True
 
+    def test_short_flags_match_the_long_ones(self) -> None:
+        argv = ["main.py", "-v", "-o", "out", "-t", "0.4", "-l", "es"]
+        with patch("sys.argv", argv):
+            args = parse_arguments()
+
+        assert args.verbose is True
+        assert args.output_dir == "out"
+        assert args.threshold == 0.4
+        assert args.language == "es"
+
+    def test_language_must_be_a_shipped_translation(self) -> None:
+        with patch("sys.argv", ["main.py", "--language", "fr"]):
+            with pytest.raises(SystemExit):
+                parse_arguments()
+
+    def test_help_describes_every_option(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setenv("COLUMNS", "300")
+        with patch("sys.argv", ["main.py", "--help"]):
+            with pytest.raises(SystemExit):
+                parse_arguments()
+
+        out = capsys.readouterr().out
+        for text in (
+            "Loud Noise Detector",
+            "Path to configuration file",
+            "Enable verbose output",
+            "Directory to save recordings",
+            "RMS threshold to trigger detection",
+            "Language for messages",
+            "Delete recording files after sending; they are kept if no "
+            "notifier delivers them",
+        ):
+            assert text in out
+
 
 class TestLoadConfig:
     @pytest.fixture
@@ -65,6 +103,24 @@ class TestLoadConfig:
         config = self._load("--config", config_file, "--language", "en")
         assert config.language == "en"
 
+    @pytest.mark.parametrize(
+        "flag,file_verbose,expected",
+        [
+            (False, False, False),
+            (True, False, True),
+            (False, True, True),
+            (True, True, True),
+        ],
+    )
+    def test_verbose_comes_from_the_flag_or_the_file(
+        self, tmp_path: Path, flag: bool, file_verbose: bool, expected: bool
+    ) -> None:
+        path = tmp_path / "config.yaml"
+        path.write_text(f"verbose: {str(file_verbose).lower()}\n")
+        argv = ["--config", str(path)] + (["--verbose"] if flag else [])
+
+        assert self._load(*argv).verbose is expected
+
     def test_language_defaults_without_flag_or_file(
         self, tmp_path: Path
     ) -> None:
@@ -79,45 +135,41 @@ class TestLoadConfig:
         assert config.threshold == 0.0
 
 
+@pytest.fixture
+def setup_mocks() -> Generator[dict, None, None]:
+    mocks = {}
+
+    with (
+        patch("loud_noise_detector.main.Config") as mock_config_class,
+        patch("loud_noise_detector.main.setup_logger") as mock_setup_logger,
+        patch("loud_noise_detector.main.WaveRecorder") as mock_recorder_class,
+        patch("loud_noise_detector.main.AudioDetector") as mock_detector_class,
+        patch("os.makedirs") as mock_makedirs,
+    ):
+        mocks["config"] = MagicMock()
+        mocks["config"].verbose = False
+        mocks["config"].language = "en"
+        mocks["config"].keep_files = True
+        mock_config_class.return_value = mocks["config"]
+
+        mocks["logger"] = MagicMock()
+        mock_setup_logger.return_value = mocks["logger"]
+
+        mocks["recorder"] = MagicMock()
+        mock_recorder_class.return_value = mocks["recorder"]
+
+        mocks["detector"] = MagicMock()
+        mock_detector_class.return_value = mocks["detector"]
+
+        mocks["makedirs"] = mock_makedirs
+        mocks["detector_class"] = mock_detector_class
+        mocks["setup_logger"] = mock_setup_logger
+        mocks["recorder_class"] = mock_recorder_class
+
+        yield mocks
+
+
 class TestMainFunction:
-    @pytest.fixture
-    def setup_mocks(self) -> Generator[dict, None, None]:
-        mocks = {}
-
-        with (
-            patch("loud_noise_detector.main.Config") as mock_config_class,
-            patch(
-                "loud_noise_detector.main.setup_logger"
-            ) as mock_setup_logger,
-            patch(
-                "loud_noise_detector.main.WaveRecorder"
-            ) as mock_recorder_class,
-            patch(
-                "loud_noise_detector.main.AudioDetector"
-            ) as mock_detector_class,
-            patch("os.makedirs") as mock_makedirs,
-        ):
-            mocks["config"] = MagicMock()
-            mocks["config"].verbose = False
-            mocks["config"].language = "en"
-            mocks["config"].keep_files = True
-            mock_config_class.return_value = mocks["config"]
-
-            mocks["logger"] = MagicMock()
-            mock_setup_logger.return_value = mocks["logger"]
-
-            mocks["recorder"] = MagicMock()
-            mock_recorder_class.return_value = mocks["recorder"]
-
-            mocks["detector"] = MagicMock()
-            mock_detector_class.return_value = mocks["detector"]
-
-            mocks["makedirs"] = mock_makedirs
-            mocks["detector_class"] = mock_detector_class
-            mocks["recorder_class"] = mock_recorder_class
-
-            yield mocks
-
     def test_main_success(
         self,
         setup_mocks: dict,
@@ -130,14 +182,33 @@ class TestMainFunction:
                 setup_mocks["detector_class"].assert_called_once()
                 setup_mocks["detector"].start.assert_called_once()
 
-    @pytest.mark.parametrize(
-        "notifier_configured,expected_notifiers", [(True, 1), (False, 0)]
-    )
+    @pytest.mark.parametrize("verbose", [False, True])
+    def test_logger_is_set_up_from_verbose_and_shared_with_config(
+        self, setup_mocks: dict, verbose: bool
+    ) -> None:
+        setup_mocks["config"].verbose = verbose
+
+        with patch("sys.argv", ["main.py"]):
+            main()
+
+        setup_mocks["setup_logger"].assert_called_once_with(verbose)
+        assert setup_mocks["config"].logger is setup_mocks["logger"]
+
+    def test_empty_output_dir_falls_back_to_the_default(
+        self, setup_mocks: dict
+    ) -> None:
+        with patch("sys.argv", ["main.py", "--output-dir", ""]):
+            main()
+
+        setup_mocks["makedirs"].assert_called_once_with(
+            "data/recordings", exist_ok=True
+        )
+
+    @pytest.mark.parametrize("notifier_configured", [True, False])
     def test_main_with_slack_configuration(
         self,
         setup_mocks: dict,
         notifier_configured: bool,
-        expected_notifiers: int,
     ) -> None:
         mock_slack = MagicMock() if notifier_configured else None
 
@@ -156,7 +227,9 @@ class TestMainFunction:
             call_args = setup_mocks["detector_class"].call_args[0]
             assert call_args[0] == setup_mocks["config"]
             assert call_args[1] == [setup_mocks["recorder"]]
-            assert len(call_args[2]) == expected_notifiers
+            assert call_args[2] == (
+                [mock_slack] if notifier_configured else []
+            )
 
     @pytest.mark.parametrize(
         "args,expected_config,makedirs_call",
@@ -195,43 +268,6 @@ class TestMainFunction:
 
 
 class TestMainErrorHandling:
-    @pytest.fixture
-    def setup_mocks(self) -> Generator[dict, None, None]:
-        mocks = {}
-
-        with (
-            patch("loud_noise_detector.main.Config") as mock_config_class,
-            patch(
-                "loud_noise_detector.main.setup_logger"
-            ) as mock_setup_logger,
-            patch(
-                "loud_noise_detector.main.WaveRecorder"
-            ) as mock_recorder_class,
-            patch(
-                "loud_noise_detector.main.AudioDetector"
-            ) as mock_detector_class,
-            patch("os.makedirs") as mock_makedirs,
-        ):
-            mocks["config"] = MagicMock()
-            mocks["config"].verbose = False
-            mocks["config"].language = "en"
-            mocks["config"].keep_files = True
-            mock_config_class.return_value = mocks["config"]
-
-            mocks["logger"] = MagicMock()
-            mock_setup_logger.return_value = mocks["logger"]
-
-            mocks["recorder"] = MagicMock()
-            mock_recorder_class.return_value = mocks["recorder"]
-
-            mocks["detector"] = MagicMock()
-            mock_detector_class.return_value = mocks["detector"]
-
-            mocks["makedirs"] = mock_makedirs
-            mocks["detector_class"] = mock_detector_class
-
-            yield mocks
-
     def test_main_keyboard_interrupt(
         self,
         setup_mocks: dict,
@@ -242,7 +278,9 @@ class TestMainErrorHandling:
             result = main()
 
             assert result == 0
-            setup_mocks["logger"].info.assert_called_once()
+            setup_mocks["logger"].info.assert_called_once_with(
+                "Program terminated by user"
+            )
             setup_mocks["detector_class"].assert_called_once()
 
     def test_main_exception(
@@ -255,5 +293,7 @@ class TestMainErrorHandling:
             result = main()
 
             assert result == 1
-            setup_mocks["logger"].error.assert_called_once()
+            setup_mocks["logger"].error.assert_called_once_with(
+                "Error: Test error"
+            )
             setup_mocks["detector_class"].assert_called_once()

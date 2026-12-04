@@ -7,7 +7,6 @@ from typing import Any, Protocol
 import pytest
 
 from loud_noise_detector.detector.processors.rms_processor import RMSProcessor
-from loud_noise_detector.utils.config import Config
 
 
 class BenchmarkFixture(Protocol):
@@ -20,13 +19,8 @@ class BenchmarkFixture(Protocol):
 
 
 @pytest.fixture
-def config() -> Config:
-    return Config()
-
-
-@pytest.fixture
-def processor(config: Config) -> RMSProcessor:
-    return RMSProcessor(config)
+def processor() -> RMSProcessor:
+    return RMSProcessor()
 
 
 class TestRMSProcessorFunctionality:
@@ -41,6 +35,13 @@ class TestRMSProcessorFunctionality:
         result = processor.calculate(sample_data)
 
         assert result == pytest.approx(expected_normalized_rms)
+
+    def test_calculate_single_quiet_sample(
+        self, processor: RMSProcessor
+    ) -> None:
+        sample_data = array.array("h", [1]).tobytes()
+
+        assert processor.calculate(sample_data) == pytest.approx(1 / 32767)
 
     def test_calculate_zero_data(self, processor: RMSProcessor) -> None:
         sample_data = array.array("h", [0, 0, 0, 0]).tobytes()
@@ -123,10 +124,6 @@ class TestRMSProcessorBenchmarks:
 
 
 class TestRMSProcessor:
-    @pytest.fixture
-    def config(self) -> Config:
-        return Config()
-
     def test_process_zero_data(self, processor: RMSProcessor) -> None:
         result = processor.calculate(b"\x00" * 1024)
         assert result == 0.0

@@ -122,7 +122,7 @@ class SlackNotifier(BaseNotifier):
         )
         url_result = url_response.json()
 
-        if not url_result.get("ok", False):
+        if not url_result.get("ok"):
             config.logger.error(
                 "Error getting upload URL from Slack: "
                 f"{url_result.get('error', 'Unknown error')}"
@@ -173,7 +173,7 @@ class SlackNotifier(BaseNotifier):
         )
         complete_result = complete_response.json()
 
-        if not complete_result.get("ok", False):
+        if not complete_result.get("ok"):
             config.logger.error(
                 "Error completing file upload: "
                 f"{complete_result.get('error', 'Unknown error')}"

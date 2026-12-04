@@ -99,7 +99,22 @@ class TestWaveRecorder:
         assert result["timestamp"] == timestamp
         assert result["rms"] == normalized_rms
 
-        assert info_mock.call_count == expected_log_calls
+        if verbose:
+            info_mock.assert_called_once_with(
+                f"Recording saved: {expected_path}"
+            )
+        else:
+            info_mock.assert_not_called()
+
+    def test_defaults_are_loud_prefix_and_temporary_recordings(
+        self, temp_dir: str, config: Config
+    ) -> None:
+        result = WaveRecorder(output_dir=temp_dir).save(
+            [b"\x00\x00"], config, "ts", 0.5
+        )
+
+        assert result["path"] == os.path.join(temp_dir, "loud_ts.wav")
+        assert result["temporary"] is True
 
     @pytest.mark.parametrize(
         "verbose,expected_log_calls", [(False, 0), (True, 1)]
@@ -124,7 +139,12 @@ class TestWaveRecorder:
 
         assert result is True
         assert not os.path.exists(test_file)
-        assert info_mock.call_count == expected_log_calls
+        if verbose:
+            info_mock.assert_called_once_with(
+                f"Temporary file removed: {test_file}"
+            )
+        else:
+            info_mock.assert_not_called()
 
     def test_remove_nonexistent_file(
         self,
@@ -154,7 +174,9 @@ class TestWaveRecorder:
             result = recorder.remove_file(test_file, config)
 
             assert result is False
-            assert error_mock.call_count == 1
+            error_mock.assert_called_once_with(
+                f"Error removing file {test_file}: Simulated error"
+            )
 
         finally:
             os.remove = original_remove  # type: ignore[assignment]

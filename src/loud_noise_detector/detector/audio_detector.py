@@ -1,5 +1,6 @@
 import time
 from datetime import datetime
+from typing import Any
 
 import pyaudio
 
@@ -22,7 +23,7 @@ class AudioDetector:
         self._is_running = False
         self.stream: pyaudio.Stream | None = None
         self.audio: pyaudio.PyAudio | None = None
-        self.rms_processor = RMSProcessor(config)
+        self.rms_processor = RMSProcessor()
         self.detection_buffer: list[bytes] = []
         self.pre_buffer: list[bytes] = []
         self.last_detection_time = 0
@@ -60,12 +61,7 @@ class AudioDetector:
             self.pre_buffer = []
 
             while self._is_running:
-                if self.stream is not None:
-                    data: bytes = self.stream.read(
-                        self.config.chunk_size, exception_on_overflow=False
-                    )
-                else:
-                    data = b""
+                data = self._read_chunk()
                 normalized_rms: float = self.rms_processor.calculate(data)
 
                 self.pre_buffer.append(data)
@@ -91,6 +87,14 @@ class AudioDetector:
             self.config.logger.info(self.config.get_localized_text("stopping"))
         finally:
             self.cleanup()
+
+    def _read_chunk(self) -> bytes:
+        if self.stream is None:
+            return b""
+        data: bytes = self.stream.read(
+            self.config.chunk_size, exception_on_overflow=False
+        )
+        return data
 
     def stop(self) -> None:
         self._is_running = False
@@ -126,13 +130,7 @@ class AudioDetector:
         for _ in range(remaining_chunks):
             if not self._is_running:
                 break
-            if self.stream is not None:
-                data = self.stream.read(
-                    self.config.chunk_size, exception_on_overflow=False
-                )
-            else:
-                data = b""
-            self.detection_buffer.append(data)
+            self.detection_buffer.append(self._read_chunk())
 
         self._save_and_notify(normalized_rms, timestamp)
 
@@ -144,25 +142,12 @@ class AudioDetector:
             )
             recordings.append(recording)
 
-        delivered = False
-        for notifier in self.notifiers:
-            try:
-                sent = notifier.notify(
-                    recordings, timestamp, normalized_rms, self.config
-                )
-            except Exception as e:
-                error_text = self.config.get_localized_text(
-                    "error_sending_notification"
-                )
-                self.config.logger.error(
-                    f"{error_text} ({type(notifier).__name__}): {e}"
-                )
-                continue
-            if sent:
-                delivered = True
-                self.config.logger.info(
-                    self.config.get_localized_text("notification_sent")
-                )
+        delivered = any(
+            [
+                self._notify(notifier, recordings, timestamp, normalized_rms)
+                for notifier in self.notifiers
+            ]
+        )
 
         if self.config.keep_files:
             return
@@ -179,3 +164,28 @@ class AudioDetector:
             for recorder in self.recorders:
                 if recorder.remove_file(recording["path"], self.config):
                     break
+
+    def _notify(
+        self,
+        notifier: BaseNotifier,
+        recordings: list[dict[str, Any]],
+        timestamp: str,
+        normalized_rms: float,
+    ) -> bool:
+        try:
+            sent = notifier.notify(
+                recordings, timestamp, normalized_rms, self.config
+            )
+        except Exception as e:
+            error_text = self.config.get_localized_text(
+                "error_sending_notification"
+            )
+            self.config.logger.error(
+                f"{error_text} ({type(notifier).__name__}): {e}"
+            )
+            return False
+        if sent:
+            self.config.logger.info(
+                self.config.get_localized_text("notification_sent")
+            )
+        return sent
