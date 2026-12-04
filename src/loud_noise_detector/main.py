@@ -19,7 +19,6 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Loud Noise Detector")
     parser.add_argument(
         "--config",
-        type=str,
         default="config/default_config.yaml",
         help="Path to configuration file",
     )
@@ -29,7 +28,6 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         "-o",
-        type=str,
         default="data/recordings",
         help="Directory to save recordings",
     )
@@ -42,7 +40,6 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--language",
         "-l",
-        type=str,
         choices=["en", "es"],
         help="Language for messages",
     )
