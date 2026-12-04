@@ -72,9 +72,13 @@ known-first-party = ["loud_noise_detector"]
 testpaths = ["tests"]
 
 [tool.coverage.run]
+source = ["loud_noise_detector"]
 omit = ["*/__init__.py", "*/base.py"]
 
 [tool.mutmut]
 source_paths = ["src/loud_noise_detector/"]
 also_copy = ["tests/", "config/", "data/"]
 disable_mutation_types = ["string.lower", "string.upper"]
+
+[tool.coverage.report]
+fail_under = 100
